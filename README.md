@@ -118,3 +118,11 @@ Set commands (`FA`, `FB`, `MD`, `FR`, `RT`, `SP`, `TX`, `RX`, `AG0`, `RG`, `KS`)
 
 MIT — see [LICENSE](LICENSE).  
 Made with ☕ and 73s by **Paul Harrison · G4ADF / DJ0CU** from Fehmarn Island, Germany.
+
+---
+
+## ☕ Support
+
+If this tool has been useful to you, you're welcome to buy me a coffee: **[paypal.me/PaulHarrison810](https://paypal.me/PaulHarrison810)**
+
+More of my free browser tools: **[sparks72.github.io](https://sparks72.github.io/)**
