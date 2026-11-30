@@ -43,7 +43,7 @@ The demo is the real application — connect your QMX over USB and it goes live 
 
 > **Requirements:**
 > - Google Chrome or Microsoft Edge (desktop) — Firefox does not support Web Serial API
-> - QMX connected via USB at 115 200 baud (default) — 57 600 and 9 600 also selectable
+> - QMX connected by USB. It appears as a virtual COM port, so there's no baud rate to set
 > - HTTPS (GitHub Pages satisfies this automatically)
 
 ---
@@ -107,7 +107,7 @@ Set commands (`FA`, `FB`, `MD`, `FR`, `RT`, `SP`, `TX`, `RX`, `AG0`, `RG`, `KS`)
 ## ⚙️ Architecture Notes
 
 - **Single HTML file** — CSS custom properties for theming, vanilla JS, no framework or bundler.
-- **Web Serial API** — 115 200 baud, 8N1, no flow control.
+- **Web Serial API** — USB virtual COM port (the baud rate is ignored), no flow control.
 - **Poll / write separation** — CAT reads use a response-resolving reader loop; CAT writes (tuning, control chips) use a fire-and-forget writer that never contends with the read path.
 - **Tune lock** — during a drag or for 700 ms after a keyboard/wheel tune, the poll read-back is held off so fine (1 Hz) increments are not stomped by the rig's 10 Hz CAT resolution.
 - **Velocity-sensitive tuning** — angular speed on the drag knob maps through a power curve (exp 2.6) to Hz/degree, giving a wide fine-tuning zone and coarse travel on fast spins.

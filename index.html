@@ -638,11 +638,6 @@ input[type=range].boost-slider::-moz-range-thumb {
     <div class="conn-pill" id="conn-pill" title="Click to connect">
       <span class="dot" id="dot"></span>
       <span id="conn-label">Connect</span>
-      <select id="baud-sel" style="background:transparent;border:none;color:inherit;font-size:11px;font-family:inherit;cursor:pointer;outline:none" onclick="event.stopPropagation()">
-        <option value="115200" selected>115200</option>
-        <option value="57600">57600</option>
-        <option value="9600">9600</option>
-      </select>
     </div>
     <button class="theme-btn" id="theme-btn" title="Toggle theme">☀</button>
     <span class="callsign">G4ADF · DJ0CU</span>
@@ -658,7 +653,7 @@ input[type=range].boost-slider::-moz-range-thumb {
   <h2>QMX Health Dashboard</h2>
   <p>Connect your QMX via USB to begin live monitoring</p>
   <button class="connect-big" id="btn-connect-big">Connect Radio</button>
-  <p style="font-size:11px">Chrome or Edge · 115200 baud · Web Serial API</p>
+  <p style="font-size:11px">Chrome or Edge · USB · Web Serial API</p>
 </div>
 
 <!-- Dashboard grid -->
@@ -947,7 +942,7 @@ const overlay = document.getElementById('dash-overlay');
 async function connect(){
   try{
     port=await navigator.serial.requestPort();
-    await port.open({baudRate:parseInt(document.getElementById('baud-sel').value),dataBits:8,stopBits:1,parity:'none',flowControl:'none'});
+    await port.open({baudRate:115200 /* ignored by the USB virtual COM port */,dataBits:8,stopBits:1,parity:'none',flowControl:'none'});
     startReader();
     dot.className='dot busy';
     connLabel.textContent='Probing…';
