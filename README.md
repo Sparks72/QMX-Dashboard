@@ -16,18 +16,19 @@
 | **VFO Frequency** | Live operating frequency with band highlighting |
 | **Band buttons** | One-click QSY to CW spots on 160 m – 10 m |
 | **Tuning knob** | Drag to tune; velocity-sensitive (slow = 1 Hz fine, fast = kHz coarse); scroll or ↑↓ keys step by the selected increment |
-| **Mode chip** | Click to cycle CW → FSK → CW-R → FSK-R |
+| **Mode chip** | Click to cycle CW → FSK → CW-R → FSK-R → LSB → USB |
 | **VFO A / B** | Click to swap the active VFO; B frequency shown live |
 | **RIT** | Click to toggle; offset displayed when on | 
 | **Split** | Click to toggle split/simplex |
 | **TX key** | Click to key / unkey the transmitter |
 | **SWR gauge** | Semicircular analogue gauge + 60-point sparkline |
 | **RF Power gauge** | Semicircular analogue gauge + 60-point sparkline |
-| **S-meter / AGC** | Bar graph S-meter with dBFS and AGC attenuation readout |
+| **S-meter / AGC** | S1 … S9+60 bar with peak hold, reading in S-units and raw dB, AGC attenuation; S9 calibration (type a value or press **Set here** on a known S9 signal) |
 | **AF Gain** | Interactive rotary knob with drag, scroll, and keyboard control |
 | **RF Gain** | Interactive rotary knob with drag, scroll, and keyboard control |
 | **Keyer Speed** | Interactive rotary knob (5 – 60 WPM) |
 | **Audio Monitor** | Routes QMX USB audio to speakers via Web Audio API; software boost up to 8×; VU meter |
+| **CW Zero-Beat · Magic Eye** | Visual tuning aid: the eye closes and centres when the received CW tone matches your chosen pitch, and leans to show flat or sharp (needs Audio Monitor on) |
 | **UTC Clock** | Synced from the QMX firmware via CAT; falls back to system UTC |
 | **Radio Status** | TX/RX, Mode, Split, RIT, Filter BW, Firmware version |
 | **Dark / Light theme** | Toggle at any time; preference saved across sessions |

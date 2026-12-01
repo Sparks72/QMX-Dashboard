@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QMX Health Dashboard  V27</title>
+<title>QMX Health Dashboard  V29</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
@@ -342,18 +342,35 @@ canvas.gauge {
 }
 .s-meter-bar {
   height: 20px;
-  background: var(--bg2);
+  /* Gradient lives on the TRACK, so colour is tied to scale position,
+     not to how far the bar happens to be filled. */
+  background: linear-gradient(90deg,
+              var(--good) 0%, var(--good) 40%, var(--warn) 62%, var(--err) 100%);
   border: 1px solid var(--border);
   border-radius: 3px;
   overflow: hidden;
   position: relative;
   margin-bottom: 4px;
 }
-.s-meter-fill {
-  height: 100%;
-  border-radius: 2px;
-  transition: width 0.15s;
-  background: linear-gradient(90deg, var(--good) 0%, var(--good) 60%, var(--warn) 75%, var(--err) 100%);
+/* Covers the unlit part of the track from the right */
+.s-meter-mask {
+  position: absolute;
+  top: 0; right: 0; bottom: 0;
+  left: 0;
+  background: var(--bg2);
+  transition: left 0.12s linear;
+}
+/* Peak-hold marker */
+.s-meter-peak {
+  position: absolute;
+  top: 0; bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text);
+  opacity: 0.75;
+  left: 0;
+  transition: left 0.12s linear;
+  pointer-events: none;
 }
 .s-meter-labels {
   display: flex;
@@ -363,25 +380,65 @@ canvas.gauge {
   color: var(--muted);
   padding: 0 2px;
 }
+/* Absolutely positioned so each label sits exactly on its scale point */
 .s-meter-ticks {
-  display: flex;
-  justify-content: space-between;
+  position: relative;
+  height: 12px;
   font-size: 9px;
   color: var(--muted);
   font-family: 'Share Tech Mono', monospace;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
+.s-meter-ticks span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.s-meter-ticks span.t-first { transform: translateX(0); }
+.s-meter-ticks span.t-last  { transform: translateX(-100%); }
+.s-meter-ticks span.t-s9 { color: var(--text2); font-weight: bold; }
+
+.s-cal {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+}
+.s-cal input {
+  width: 46px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 11px;
+  padding: 2px 4px;
+  border-radius: 3px;
+  outline: none;
+}
+.s-cal button {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  font-family: inherit;
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.s-cal button:hover { color: var(--accent); border-color: var(--border2); }
 
 .signal-readout {
   display: flex;
   align-items: baseline;
+  flex-wrap: wrap;
   gap: 12px;
   margin-top: 10px;
 }
-.s9-cal { margin-left:auto; display:flex; flex-direction:column; align-items:flex-end; gap:4px; font-size:11px; color:var(--muted); }
-.s9-cal input { width:52px; background:var(--bg2); color:var(--text); border:1px solid var(--border); border-radius:3px;
-  font-family:'Share Tech Mono',monospace; font-size:12px; padding:2px 4px; text-align:right; }
-.s9-cal button { font-size:11px; padding:3px 8px; width:auto; }
+.signal-readout .s-cal { align-self: center; }
 
 /* ── Status row ── */
 .card.status-card { grid-column: span 4; }
@@ -530,6 +587,51 @@ input[type=range].boost-slider::-moz-range-thumb {
 }
 .audio-note { font-size: 9px; color: var(--dim); margin-top: 6px; letter-spacing:.04em; }
 
+/* ── CW Zero-Beat · Magic Eye ── */
+.eye-card { display:flex; flex-direction:column; align-items:center; }
+.eye-wrap {
+  position: relative;
+  width: 148px; height: 148px;
+  margin: 6px auto 10px;
+}
+.eye-wrap::before {
+  /* faint glass reflection, purely cosmetic */
+  content:'';
+  position:absolute; top:9%; left:16%;
+  width:32%; height:18%;
+  background: radial-gradient(ellipse at center, rgba(255,255,255,0.16), transparent 70%);
+  border-radius:50%;
+  transform: rotate(-20deg);
+  pointer-events:none;
+}
+.eye-svg { width:100%; height:100%; display:block; }
+.eye-badge {
+  font-family:'Share Tech Mono', monospace;
+  font-size: 12px; letter-spacing:.08em;
+  color: var(--muted);
+  margin-top: 2px;
+  transition: color .25s;
+}
+.eye-badge.locked { color: var(--glow); text-shadow: 0 0 8px color-mix(in srgb, var(--glow) 55%, transparent); }
+.eye-badge.high, .eye-badge.low { color: var(--warn); }
+.eye-readout {
+  font-family:'Share Tech Mono', monospace;
+  font-size: 11px; color: var(--text2);
+  margin-top: 3px; min-height: 14px;
+}
+.eye-target-row {
+  display:flex; align-items:center; gap:8px;
+  margin-top: 12px; width: 100%;
+  font-size: 11px; color: var(--text2);
+}
+.eye-target-row label { flex:1; letter-spacing:.03em; }
+.eye-target-input {
+  width: 60px; background: var(--bg2); border:1px solid var(--border2);
+  color: var(--text); font-family:'Share Tech Mono', monospace; font-size:12px;
+  padding: 4px 6px; border-radius: 4px; outline:none; text-align:right;
+}
+.eye-target-input:focus { border-color: var(--glow); }
+
 /* ── Transplanted tuning knob from QMX reference ── */
 .tuning-knob-container {
   width: 140px; height: 140px;
@@ -631,7 +733,7 @@ input[type=range].boost-slider::-moz-range-thumb {
 
 <header>
   <span class="logo">QMX</span>
-  <span class="header-title">Health Dashboard V27</span>
+  <span class="header-title">Health Dashboard V29</span>
   <div class="header-right">
     <select class="interval-sel" id="interval-sel" title="Update interval">
       <option value="500">500 ms</option>
@@ -712,10 +814,18 @@ input[type=range].boost-slider::-moz-range-thumb {
     <div class="card-label">Signal Strength · AGC</div>
     <div class="s-meter-wrap">
       <div class="s-meter-ticks">
-        <span>S1</span><span>S3</span><span>S5</span><span>S7</span><span>S9</span><span>+20</span><span>+40</span><span>+60</span>
+        <span class="t-first" style="left:0%">S1</span>
+        <span style="left:14.2857%">S3</span>
+        <span style="left:28.5714%">S5</span>
+        <span style="left:42.8571%">S7</span>
+        <span class="t-s9" style="left:57.1429%">S9</span>
+        <span style="left:71.4286%">+20</span>
+        <span style="left:85.7143%">+40</span>
+        <span class="t-last" style="left:100%">+60</span>
       </div>
       <div class="s-meter-bar">
-        <div class="s-meter-fill" id="s-fill" style="width:0%"></div>
+        <div class="s-meter-mask" id="s-mask" style="left:0%"></div>
+        <div class="s-meter-peak" id="s-peak" style="left:0%;opacity:0"></div>
       </div>
       <div class="s-meter-labels">
         <span>Weak</span><span>Strong</span><span>+60 dB</span>
@@ -725,16 +835,23 @@ input[type=range].boost-slider::-moz-range-thumb {
       <div>
         <div class="card-label" style="margin-bottom:2px">S-meter</div>
         <div class="card-value" id="val-sm" style="font-size:20px">—</div>
-        <div class="card-unit" id="val-sm-raw">dB</div>
+        <div class="card-unit">dB</div>
+      </div>
+      <div>
+        <div class="card-label" style="margin-bottom:2px">Reading</div>
+        <div class="card-value" id="val-sunit" style="font-size:20px">—</div>
+        <div class="card-unit">S units</div>
       </div>
       <div>
         <div class="card-label" style="margin-bottom:2px">AGC atten.</div>
         <div class="card-value" id="val-agc" style="font-size:20px">—</div>
         <div class="card-unit">dB</div>
       </div>
-      <div class="s9-cal" title="The radio reports the S-meter in dB with no fixed reference. Set the reading that equals S9: type it, or press Set S9 now while receiving a known S9 signal.">
-        <label>S9 at <input type="number" id="s9ref" step="1"> dB</label>
-        <button class="band-btn" id="btn-s9now" type="button">Set S9 now</button>
+      <div class="s-cal">
+        <label for="s9-cal" title="SM; reading (dB) that should read S9. The QMX manual does not define the reference, so calibrate against a known signal.">S9 =</label>
+        <input type="number" id="s9-cal" step="1" min="0" max="200" value="50">
+        <span>dB</span>
+        <button id="s9-here" title="Treat the current reading as S9">Set here</button>
       </div>
     </div>
     <div class="sparkline-wrap"><canvas class="sparkline" id="spark-sm"></canvas></div>
@@ -810,6 +927,22 @@ input[type=range].boost-slider::-moz-range-thumb {
       <div class="vu-bar"><div class="vu-fill" id="vu-fill"></div></div>
     </div>
     <div class="audio-note">Routes QMX USB audio to your speakers. Boost amplifies up to 8×.</div>
+  </div>
+
+  <!-- CW Zero-Beat / Magic Eye -->
+  <div class="card gauge-card eye-card" id="eye-card">
+    <div class="card-label">CW Zero-Beat · Magic Eye</div>
+    <div class="eye-wrap">
+      <svg class="eye-svg" id="eye-svg" viewBox="0 0 200 200"></svg>
+    </div>
+    <div class="eye-badge" id="eye-badge">AUDIO OFF</div>
+    <div class="eye-readout" id="eye-readout">— Hz</div>
+    <div class="eye-target-row">
+      <label for="eye-target">Zero-beat pitch</label>
+      <input type="number" class="eye-target-input" id="eye-target" min="250" max="1200" step="5" value="600">
+      <span class="card-unit">Hz</span>
+    </div>
+    <div class="audio-note">Green sliver centres on the top mark &amp; widens at true zero beat, and leans left/right to show flat vs. sharp. Needs Audio Monitor enabled above.</div>
   </div>
 
   <!-- Status row -->
@@ -987,8 +1120,7 @@ async function disconnect(){
 }
 
 connPill.addEventListener('click', async(e)=>{
-  if(e.target.tagName==='SELECT')return; // don't trigger on baud select
-  if(port) await disconnect();
+    if(port) await disconnect();
   else await connect();
 });
 document.getElementById('btn-connect-big').addEventListener('click', connect);
@@ -1136,44 +1268,102 @@ function formatFreq(hz){
   return int+'.'+dec.slice(0,3)+' '+dec.slice(3);
 }
 
-// The QMX's SM; reply is the S-meter in dB with no stated reference, so S9 is a
-// user setting (remembered). 6 dB per S-unit up to S9, then dB over S9.
-const S9_KEY='qmx-dash-s9ref', S9_DEFAULT=54;
-let s9Ref=(()=>{const v=parseFloat(localStorage.getItem(S9_KEY));return isFinite(v)?v:S9_DEFAULT})();
-let lastSm=null;
-function smToSUnits(db){
-  const over=db-s9Ref;
-  if(over>0.5)return 'S9+'+Math.round(over);
-  return 'S'+Math.max(0,Math.min(9,Math.round(9+over/6)));
+// ═══════════════════════════════════════════
+//  S-METER SCALE
+// ═══════════════════════════════════════════
+// The QMX CAT manual states only that "SM;" returns the S-meter value *in dB*
+// — it is NOT a -127..0 dBFS figure, and the 0 dB reference is not documented.
+// So we map dB onto the printed scale using a calibratable S9 reference.
+//
+// Scale geometry (matches the printed ticks):
+//   S1 .. S9  = 48 dB (6 dB per S unit) occupying 0 .. 57.1429 %
+//   S9 .. +60 = 60 dB                   occupying 57.1429 .. 100 %
+const DB_PER_S = 6;
+const S9_PCT   = 100 * 4 / 7;   // 57.1429 %
+let   s9RefDb  = parseFloat(localStorage.getItem('qmx-dash-s9db'));
+if (!isFinite(s9RefDb)) s9RefDb = 50;
+
+// Tolerant numeric parse of a CAT reply: strips the echoed command, any
+// terminator and stray whitespace. Returns null rather than NaN on junk,
+// so a garbled reply leaves the previous reading on screen.
+function parseCatNum(resp, prefix){
+  if(!resp) return null;
+  let s = String(resp).trim();
+  if (prefix && s.toUpperCase().startsWith(prefix)) s = s.slice(prefix.length);
+  s = s.replace(/;/g,'').trim();
+  const m = s.match(/-?\d+/);
+  if(!m) return null;
+  const n = parseInt(m[0],10);
+  return isFinite(n) ? n : null;
 }
+
 function smToPercent(db){
-  // Matches the tick labels: S1…S9 span 0–57.1% (48 dB), S9…+60 span 57.1–100% (60 dB)
-  const s1=s9Ref-48, s9pos=4/7*100;
-  if(db<=s9Ref)return Math.max(0,(db-s1)/48*s9pos);
-  return Math.min(100,s9pos+(db-s9Ref)/60*(100-s9pos));
+  if (!isFinite(db)) return 0;
+  const s1Db = s9RefDb - 8 * DB_PER_S;         // 48 dB below S9
+  if (db <= s1Db) return 0;
+  if (db <= s9RefDb) return (db - s1Db) / (8 * DB_PER_S) * S9_PCT;
+  return Math.min(100, S9_PCT + (db - s9RefDb) / 60 * (100 - S9_PCT));
 }
-function showSm(v){
-  lastSm=v;
-  document.getElementById('val-sm').textContent=smToSUnits(v);
-  document.getElementById('val-sm-raw').textContent=v+' dB from radio';
-  const pct=smToPercent(v), fill=document.getElementById('s-fill');
-  fill.style.width=pct+'%';
-  // keep the colours fixed to the full scale, so red only shows above S9
-  fill.style.backgroundSize=pct>0?(10000/pct)+'% 100%':'';
+
+// Human-readable S reading, e.g. "S4", "S9", "S9+23"
+function smToSUnit(db){
+  if (!isFinite(db)) return '—';
+  const over = db - s9RefDb;
+  if (over >= 0.5) return 'S9+' + Math.round(over);
+  const s = 9 + over / DB_PER_S;               // fractional S units
+  if (s < 1) return '<S1';
+  return 'S' + Math.round(s);
 }
-(function(){
-  const inp=document.getElementById('s9ref');
-  inp.value=s9Ref;
-  inp.addEventListener('change',()=>{
-    const v=parseFloat(inp.value);
-    if(!isFinite(v)){inp.value=s9Ref;return}
-    s9Ref=v;localStorage.setItem(S9_KEY,String(v));
-    if(lastSm!==null)showSm(lastSm);
-  });
-  document.getElementById('btn-s9now').addEventListener('click',()=>{
-    if(lastSm===null)return;
-    s9Ref=lastSm;inp.value=lastSm;localStorage.setItem(S9_KEY,String(lastSm));showSm(lastSm);
-  });
+
+// ── Peak hold ──
+let sPeakPct = 0, sPeakAt = 0;
+const S_PEAK_HOLD_MS = 2500;
+
+function renderSMeter(db){
+  const pct = smToPercent(db);
+  const mask = document.getElementById('s-mask');
+  const peak = document.getElementById('s-peak');
+  if (mask) mask.style.left = pct.toFixed(2) + '%';
+
+  const now = performance.now();
+  if (pct >= sPeakPct || now - sPeakAt > S_PEAK_HOLD_MS) { sPeakPct = pct; sPeakAt = now; }
+  else { sPeakPct = Math.max(pct, sPeakPct - 0.6); }   // slow decay
+  if (peak) {
+    peak.style.left = sPeakPct.toFixed(2) + '%';
+    peak.style.opacity = sPeakPct > 0.5 ? '0.75' : '0';
+  }
+
+  const su = document.getElementById('val-sunit');
+  if (su) su.textContent = smToSUnit(db);
+}
+
+// ── Calibration control ──
+let lastSMdb = null;
+(function initS9Cal(){
+  const inp = document.getElementById('s9-cal');
+  const btn = document.getElementById('s9-here');
+  if (inp) {
+    inp.value = s9RefDb;
+    inp.addEventListener('change', () => {
+      const v = parseFloat(inp.value);
+      if (isFinite(v)) {
+        s9RefDb = v;
+        localStorage.setItem('qmx-dash-s9db', String(v));
+        sPeakPct = 0;
+        if (lastSMdb !== null) renderSMeter(lastSMdb);
+      }
+    });
+  }
+  if (btn) {
+    btn.addEventListener('click', () => {
+      if (lastSMdb === null) return;
+      s9RefDb = lastSMdb;
+      localStorage.setItem('qmx-dash-s9db', String(s9RefDb));
+      if (inp) inp.value = s9RefDb;
+      sPeakPct = 0;
+      renderSMeter(lastSMdb);
+    });
+  }
 })();
 
 // ═══════════════════════════════════════════
@@ -1264,20 +1454,24 @@ async function pollOnce(){
     const fa=await safecat('FA;');
     if(fa){ const v=parseInt(fa.replace('FA','')); if(v) vfoAHz=v; }
 
-    // S-meter
+    // S-meter — QMX returns the value in dB (SM; → e.g. "SM0020")
     const sm=await safecat('SM;');
     if(sm){
-      const v=parseInt(sm.replace('SM',''));
-      if(!isNaN(v)) showSm(v);
-      pushSpark('sm',v);
-      drawSpark('spark-sm',sparkData.sm);
+      const v=parseCatNum(sm,'SM');
+      if(v!==null){
+        lastSMdb=v;
+        document.getElementById('val-sm').textContent=v;
+        renderSMeter(v);
+        pushSpark('sm',v);
+        drawSpark('spark-sm',sparkData.sm);
+      }
     }
 
     // AGC
     const sa=await safecat('SA;');
     if(sa){
-      const v=parseInt(sa.replace('SA',''));
-      document.getElementById('val-agc').textContent=v;
+      const v=parseCatNum(sa,'SA');
+      if(v!==null) document.getElementById('val-agc').textContent=v;
     }
 
     // SWR (only meaningful in TX, show last known otherwise)
@@ -1463,7 +1657,7 @@ const TUNE_LOCK_MS = 700;
 const TUNE_STEP_HZ = 1;
 
 // Selectable ↑↓ / wheel tuning step (the little "Step:" chip cycles through these).
-const TUNE_STEPS = [1, 10, 100, 1000, 10000];
+const TUNE_STEPS = [1, 3, 5, 10, 100, 1000, 10000];
 let tuneStepHz = 10;
 function fmtStep(hz){ return hz >= 1000 ? (hz/1000)+' kHz' : hz+' Hz'; }
 function setTuneStep(hz){
@@ -2055,8 +2249,15 @@ async function startAudio() {
     analyser   = audioCtx.createAnalyser();
     analyser.fftSize = 256;
 
+    // Separate, higher-resolution analyser feeding the zero-beat pitch detector —
+    // the VU analyser above is deliberately small/fast, pitch tracking needs more samples.
+    zbAnalyser = audioCtx.createAnalyser();
+    zbAnalyser.fftSize = 2048;
+    zbBuf = new Float32Array(zbAnalyser.fftSize);
+
     audioSource.connect(gainNode);
     gainNode.connect(analyser);
+    gainNode.connect(zbAnalyser);
     gainNode.connect(audioCtx.destination);  // to speakers
 
     audioRunning = true;
@@ -2075,9 +2276,11 @@ function stopAudio() {
   try { audioSource && audioSource.disconnect(); } catch(e){}
   try { gainNode && gainNode.disconnect(); } catch(e){}
   try { analyser && analyser.disconnect(); } catch(e){}
+  try { zbAnalyser && zbAnalyser.disconnect(); } catch(e){}
   if (audioStream) audioStream.getTracks().forEach(t => t.stop());
   if (audioCtx) audioCtx.close();
   audioCtx = audioStream = audioSource = gainNode = analyser = null;
+  zbAnalyser = null; zbBuf = null; zbHoldFreq = -1; zbHoldUntil = 0;
   audioToggle.textContent = '▶ Enable';
   audioToggle.classList.remove('active');
   vuFill.style.width = '0%';
@@ -2119,6 +2322,187 @@ if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
   navigator.mediaDevices.addEventListener &&
     navigator.mediaDevices.addEventListener('devicechange', listAudioInputs);
 }
+
+// ═══════════════════════════════════════════
+//  CW ZERO-BEAT — "Magic Eye" visual tuning aid
+//  Autocorrelation pitch-tracks the RX audio tone and compares it against
+//  a target sidetone pitch. Built for operators who can't rely on hearing
+//  the classic "zero beat" whistle — the eye closes & centres instead.
+// ═══════════════════════════════════════════
+let zbAnalyser = null, zbBuf = null, zbRAF = null;
+let zbLastCompute = 0, zbHoldFreq = -1, zbHoldUntil = 0;
+let zbDispWidth = 8, zbDispCenter = 0;              // animated shadow-gap geometry (deg)
+let zbGoalWidth = 8, zbGoalCenter = 0, zbLocked = false, zbHasTone = false;
+let zbTargetPitch = parseInt(localStorage.getItem('qmx-dash-zb-pitch'), 10) || 600;
+
+const eyeSvg     = document.getElementById('eye-svg');
+const eyeBadge   = document.getElementById('eye-badge');
+const eyeReadout = document.getElementById('eye-readout');
+const eyeTarget  = document.getElementById('eye-target');
+if (eyeTarget) eyeTarget.value = zbTargetPitch;
+
+// Tunable constants — adjust to taste once you've tried it on real signals.
+const ZB_MAX_DEV  = 150;   // Hz of travel mapped across the full gauge sweep
+const ZB_LOCK_HZ  = 8;     // within this many Hz of target = "zero beat"
+const ZB_HOLD_MS  = 350;   // bridges the gaps between dits/dahs so the eye
+                            // doesn't chatter back to idle between elements
+const ZB_MIN_CONF = 0.34;  // autocorrelation confidence gate (0–1); raise if
+                            // it's twitchy on noise, lower if it misses weak tones
+const ZB_MIN_RMS  = 0.008; // below this the buffer is treated as silence
+
+// Autocorrelation pitch detector, tuned to a single steady CW tone in the
+// 250–1400 Hz sidetone range. Returns {freq:-1} when nothing tone-like is present.
+function zbDetectPitch(buf, sampleRate) {
+  const n = buf.length;
+  let energy = 0;
+  for (let i = 0; i < n; i++) energy += buf[i] * buf[i];
+  const rms = Math.sqrt(energy / n);
+  if (rms < ZB_MIN_RMS) return { freq: -1, conf: 0 };
+
+  const minLag = Math.max(2, Math.floor(sampleRate / 1400));
+  const maxLag = Math.min(n - 2, Math.floor(sampleRate / 250));
+
+  let bestLag = -1, bestCorr = -Infinity;
+  for (let lag = minLag; lag <= maxLag; lag++) {
+    let corr = 0;
+    for (let i = 0; i < n - lag; i++) corr += buf[i] * buf[i + lag];
+    if (corr > bestCorr) { bestCorr = corr; bestLag = lag; }
+  }
+  if (bestLag < 0) return { freq: -1, conf: 0 };
+
+  // Parabolic interpolation around the best lag for sub-sample accuracy
+  const corrAt = lag => { let c = 0; for (let i = 0; i < n - lag; i++) c += buf[i] * buf[i + lag]; return c; };
+  const c0 = bestLag > minLag ? corrAt(bestLag - 1) : bestCorr;
+  const c2 = bestLag < maxLag ? corrAt(bestLag + 1) : bestCorr;
+  const denom = (c0 - 2 * bestCorr + c2);
+  const shift = denom !== 0 ? 0.5 * (c0 - c2) / denom : 0;
+  const refinedLag = bestLag + Math.max(-0.5, Math.min(0.5, shift));
+
+  return { freq: sampleRate / refinedLag, conf: bestCorr / energy };
+}
+
+function zbPolar(cx, cy, r, angleDeg) {
+  const a = (angleDeg - 90) * Math.PI / 180;   // 0° = straight up
+  return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
+}
+
+// Path for everything on the circle EXCEPT the (fromDeg..toDeg) gap
+function zbShadowPath(cx, cy, r, gapFromDeg, gapToDeg) {
+  const start = zbPolar(cx, cy, r, gapToDeg);
+  const end   = zbPolar(cx, cy, r, gapFromDeg + 360);
+  let sweep = (gapFromDeg + 360) - gapToDeg; if (sweep < 0) sweep += 360;
+  const large = sweep > 180 ? 1 : 0;
+  return `M ${cx} ${cy} L ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)} Z`;
+}
+
+function zbRenderEye() {
+  if (!eyeSvg) return;
+  const cx = 100, cy = 100, r = 88;
+  const gapFrom = zbDispCenter - zbDispWidth / 2;
+  const gapTo   = zbDispCenter + zbDispWidth / 2;
+  const shadowPath = zbShadowPath(cx, cy, r, gapFrom, gapTo);
+  const tickOuter = zbPolar(cx, cy, r + 6, 0);
+  const tickInner = zbPolar(cx, cy, r - 2, 0);
+  const glowColor   = zbLocked ? 'var(--glow)' : (zbHasTone ? 'var(--warn)' : 'var(--dim)');
+  const glowOpacity = zbHasTone ? (zbLocked ? 0.95 : 0.55) : 0.15;
+
+  eyeSvg.innerHTML = `
+    <defs>
+      <radialGradient id="eye-phosphor" cx="50%" cy="46%" r="65%">
+        <stop offset="0%"  stop-color="var(--glow2)" stop-opacity="0.9"/>
+        <stop offset="70%" stop-color="var(--glow2)" stop-opacity="0.35"/>
+        <stop offset="100%" stop-color="var(--gauge-bg)" stop-opacity="1"/>
+      </radialGradient>
+      <filter id="eye-blur" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="3"/>
+      </filter>
+    </defs>
+    <circle cx="${cx}" cy="${cy}" r="${r + 8}" fill="var(--gauge-bg)" stroke="var(--gauge-rim)" stroke-width="2"/>
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#eye-phosphor)"/>
+    <path d="${shadowPath}" fill="var(--gauge-bg)"/>
+    <line x1="${tickOuter.x.toFixed(2)}" y1="${tickOuter.y.toFixed(2)}" x2="${tickInner.x.toFixed(2)}" y2="${tickInner.y.toFixed(2)}"
+          stroke="var(--text2)" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="${cx}" cy="${cy}" r="11" fill="${glowColor}" opacity="${glowOpacity}" filter="url(#eye-blur)"/>
+    <circle cx="${cx}" cy="${cy}" r="3.5" fill="${glowColor}" opacity="${zbHasTone ? 1 : 0.4}"/>
+  `;
+}
+
+function zbSetIdleBadge() {
+  eyeBadge.textContent = audioRunning ? 'LISTENING…' : 'AUDIO OFF';
+  eyeBadge.className = 'eye-badge';
+  eyeReadout.textContent = '— Hz';
+}
+
+// Runs on the throttled compute tick — decides the *goal* geometry/text;
+// the rAF loop eases the displayed geometry toward it every frame.
+function zbUpdateTargets() {
+  const now = performance.now();
+  let freq = -1;
+
+  if (zbAnalyser && audioRunning) {
+    zbAnalyser.getFloatTimeDomainData(zbBuf);
+    const { freq: f, conf } = zbDetectPitch(zbBuf, audioCtx.sampleRate);
+    if (f > 0 && conf > ZB_MIN_CONF) {
+      zbHoldFreq = f; zbHoldUntil = now + ZB_HOLD_MS;
+      freq = f;
+    } else if (now < zbHoldUntil) {
+      freq = zbHoldFreq;   // bridge a brief gap in the keying
+    }
+  }
+
+  zbHasTone = freq > 0;
+  if (!zbHasTone) {
+    zbGoalWidth = 8; zbGoalCenter = 0; zbLocked = false;
+    zbSetIdleBadge();
+    return;
+  }
+
+  const dev = freq - zbTargetPitch;
+  const clamped = Math.max(-ZB_MAX_DEV, Math.min(ZB_MAX_DEV, dev));
+  const t = Math.min(Math.abs(dev) / ZB_MAX_DEV, 1);
+  zbGoalWidth  = 8 + (1 - t) * 160;
+  zbGoalCenter = (clamped / ZB_MAX_DEV) * 48;
+  zbLocked = Math.abs(dev) <= ZB_LOCK_HZ;
+
+  eyeReadout.textContent = `${freq.toFixed(0)} Hz  (${dev >= 0 ? '+' : ''}${dev.toFixed(0)})`;
+  if (zbLocked) {
+    eyeBadge.textContent = 'ZERO BEAT';
+    eyeBadge.className = 'eye-badge locked';
+  } else if (dev > 0) {
+    eyeBadge.textContent = 'SHARP · HIGH';
+    eyeBadge.className = 'eye-badge high';
+  } else {
+    eyeBadge.textContent = 'FLAT · LOW';
+    eyeBadge.className = 'eye-badge low';
+  }
+}
+
+function runZeroBeat() {
+  zbRAF = requestAnimationFrame(runZeroBeat);
+  const now = performance.now();
+  if (now - zbLastCompute > 60) {   // ~16 Hz detection rate is plenty
+    zbLastCompute = now;
+    zbUpdateTargets();
+  }
+  // Ease toward the goal each frame — gives the tube a bit of phosphor-persistence feel
+  zbDispWidth  += (zbGoalWidth  - zbDispWidth)  * 0.18;
+  zbDispCenter += (zbGoalCenter - zbDispCenter) * 0.18;
+  zbRenderEye();
+}
+
+if (eyeTarget) {
+  eyeTarget.addEventListener('change', () => {
+    let v = parseInt(eyeTarget.value, 10);
+    if (!isFinite(v)) v = 600;
+    v = Math.max(250, Math.min(1200, v));
+    eyeTarget.value = v;
+    zbTargetPitch = v;
+    localStorage.setItem('qmx-dash-zb-pitch', String(v));
+  });
+}
+
+zbRenderEye();     // paint the resting tube immediately, before the first rAF tick
+runZeroBeat();
 
 </script>
 </body>
