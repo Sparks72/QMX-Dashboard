@@ -378,6 +378,10 @@ canvas.gauge {
   gap: 12px;
   margin-top: 10px;
 }
+.s9-cal { margin-left:auto; display:flex; flex-direction:column; align-items:flex-end; gap:4px; font-size:11px; color:var(--muted); }
+.s9-cal input { width:52px; background:var(--bg2); color:var(--text); border:1px solid var(--border); border-radius:3px;
+  font-family:'Share Tech Mono',monospace; font-size:12px; padding:2px 4px; text-align:right; }
+.s9-cal button { font-size:11px; padding:3px 8px; width:auto; }
 
 /* ── Status row ── */
 .card.status-card { grid-column: span 4; }
@@ -721,12 +725,16 @@ input[type=range].boost-slider::-moz-range-thumb {
       <div>
         <div class="card-label" style="margin-bottom:2px">S-meter</div>
         <div class="card-value" id="val-sm" style="font-size:20px">—</div>
-        <div class="card-unit">dBFS</div>
+        <div class="card-unit" id="val-sm-raw">dB</div>
       </div>
       <div>
         <div class="card-label" style="margin-bottom:2px">AGC atten.</div>
         <div class="card-value" id="val-agc" style="font-size:20px">—</div>
         <div class="card-unit">dB</div>
+      </div>
+      <div class="s9-cal" title="The radio reports the S-meter in dB with no fixed reference. Set the reading that equals S9: type it, or press Set S9 now while receiving a known S9 signal.">
+        <label>S9 at <input type="number" id="s9ref" step="1"> dB</label>
+        <button class="band-btn" id="btn-s9now" type="button">Set S9 now</button>
       </div>
     </div>
     <div class="sparkline-wrap"><canvas class="sparkline" id="spark-sm"></canvas></div>
@@ -1128,10 +1136,45 @@ function formatFreq(hz){
   return int+'.'+dec.slice(0,3)+' '+dec.slice(3);
 }
 
-function smToPercent(dbfs){
-  // Map roughly -127 to 0 dBFS → 0-100%
-  return Math.max(0,Math.min(100,(dbfs+127)/127*100));
+// The QMX's SM; reply is the S-meter in dB with no stated reference, so S9 is a
+// user setting (remembered). 6 dB per S-unit up to S9, then dB over S9.
+const S9_KEY='qmx-dash-s9ref', S9_DEFAULT=54;
+let s9Ref=(()=>{const v=parseFloat(localStorage.getItem(S9_KEY));return isFinite(v)?v:S9_DEFAULT})();
+let lastSm=null;
+function smToSUnits(db){
+  const over=db-s9Ref;
+  if(over>0.5)return 'S9+'+Math.round(over);
+  return 'S'+Math.max(0,Math.min(9,Math.round(9+over/6)));
 }
+function smToPercent(db){
+  // Matches the tick labels: S1…S9 span 0–57.1% (48 dB), S9…+60 span 57.1–100% (60 dB)
+  const s1=s9Ref-48, s9pos=4/7*100;
+  if(db<=s9Ref)return Math.max(0,(db-s1)/48*s9pos);
+  return Math.min(100,s9pos+(db-s9Ref)/60*(100-s9pos));
+}
+function showSm(v){
+  lastSm=v;
+  document.getElementById('val-sm').textContent=smToSUnits(v);
+  document.getElementById('val-sm-raw').textContent=v+' dB from radio';
+  const pct=smToPercent(v), fill=document.getElementById('s-fill');
+  fill.style.width=pct+'%';
+  // keep the colours fixed to the full scale, so red only shows above S9
+  fill.style.backgroundSize=pct>0?(10000/pct)+'% 100%':'';
+}
+(function(){
+  const inp=document.getElementById('s9ref');
+  inp.value=s9Ref;
+  inp.addEventListener('change',()=>{
+    const v=parseFloat(inp.value);
+    if(!isFinite(v)){inp.value=s9Ref;return}
+    s9Ref=v;localStorage.setItem(S9_KEY,String(v));
+    if(lastSm!==null)showSm(lastSm);
+  });
+  document.getElementById('btn-s9now').addEventListener('click',()=>{
+    if(lastSm===null)return;
+    s9Ref=lastSm;inp.value=lastSm;localStorage.setItem(S9_KEY,String(lastSm));showSm(lastSm);
+  });
+})();
 
 // ═══════════════════════════════════════════
 //  POLLING
@@ -1225,9 +1268,7 @@ async function pollOnce(){
     const sm=await safecat('SM;');
     if(sm){
       const v=parseInt(sm.replace('SM',''));
-      document.getElementById('val-sm').textContent=v;
-      const pct=smToPercent(v);
-      document.getElementById('s-fill').style.width=pct+'%';
+      if(!isNaN(v)) showSm(v);
       pushSpark('sm',v);
       drawSpark('spark-sm',sparkData.sm);
     }
