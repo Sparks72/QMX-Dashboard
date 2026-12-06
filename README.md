@@ -44,6 +44,7 @@ The demo is the real application — connect your QMX over USB and it goes live 
 
 > **Requirements:**
 > - Google Chrome or Microsoft Edge (desktop) — Firefox does not support Web Serial API
+> - **Android phones and tablets (experimental):** Chrome for Android reaches the QMX over WebUSB instead, automatically. Connect with a USB-C OTG cable or adapter and tap **Connect**; the button then reads *Connected (WebUSB)*.
 > - QMX connected by USB. It appears as a virtual COM port, so there's no baud rate to set
 > - HTTPS (GitHub Pages satisfies this automatically)
 
